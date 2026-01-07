@@ -1,0 +1,38 @@
+{
+  "target_count": {
+      "description": "更新作品数",
+      "type": "int",
+      "hint": "每次检查更新时，最多发送多少作品",
+      "default": 10
+  },  
+  "max_page": {
+      "description": "最大查询页数",
+      "type": "int",
+      "hint": "每次检查更新时，最多查询多少页",
+      "default": 5
+  },
+  "check_interval": {
+      "description": "更新检查间隔",
+      "type": "int",
+      "hint": "隔多少时间检查一次更新（单位：分钟）",
+      "default": 420
+  },
+  "base_url": {
+      "description": "网站地址",
+      "type": "string",
+      "hint": "danbooru网站地址，",
+      "default": "https://danbooru.donmai.us"
+  },
+  "blocked_tags":{
+    "description": "屏蔽tag",
+      "type": "list",
+      "hint": "屏蔽danbooru上的某些tag，注意需要使用danbooru上的英文tag",
+      "default": []
+  },
+  "proxy": {
+      "description": "代理服务器",
+      "type": "string",
+      "hint": "如需使用代理访问danbooru网站，请填写代理服务器地址，如无需使用代理，请留空",
+      "default": ""
+  }
+}

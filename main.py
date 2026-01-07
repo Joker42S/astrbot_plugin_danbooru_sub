@@ -1,0 +1,107 @@
+from typing import List, Dict
+
+from astrbot.api.event import filter, AstrMessageEvent, MessageChain
+from astrbot.api.star import Context, Star, register, StarTools
+from astrbot.api import logger
+from astrbot.api.event import MessageChain
+
+import asyncio
+from .danbooru import DanbooruClient
+from pathlib import Path
+import json
+
+class DanbooruSub(Star):
+    def __init__(self, context: Context, config: dict):
+        super().__init__(context)
+        self.config = config
+        self.context = context
+
+    async def initialize(self):
+        self.plugin_name = "danbooru_sub"
+        self.check_interval = self.config.get("check_interval", 420)
+        self.max_page = self.config.get("max_page", 5)
+        self.target_count = self.config.get("target_count", 10)
+        self.base_url = self.config.get("base_url", "https://danbooru.donmai.us")
+        self.base_dir = StarTools.get_data_dir(self.plugin_name)
+        self.temp_dir = self.base_dir / "temp"
+        if not self.temp_dir.exists():
+            self.temp_dir.mkdir(parents=True, exist_ok=True)
+        self.sub_sources_file: Path = self.base_dir / "sub_sources.json"
+        self.blocked_tags = self.config.get("blocked_tags", [])
+        self.proxy = self.config.get("proxy", "")
+        self.danbooru = DanbooruClient(
+            base_url=self.base_url, blocked_tags=self.blocked_tags, proxy=self.proxy
+        )
+        self.sub_check_task = asyncio.create_task(self.start())
+
+    async def start(self):
+        while True:
+            await asyncio.sleep(self.check_interval * 60)
+            await self._refresh_sub()
+
+    @filter.command("订阅danbooru")
+    async def add_sub(self, event: AstrMessageEvent):
+        new_source = event.unified_msg_origin
+        sources = self._load_sub_sources()
+        if new_source in sources:
+            yield event.plain_result("已订阅，无需重复订阅")
+            return
+        sources.append(new_source)
+        await self._save_sub_sources(sources)
+        yield event.plain_result("订阅成功")
+
+    @filter.command("刷新danbooru")
+    async def refresh_sub(self, event: AstrMessageEvent):
+        await self._refresh_sub()
+        yield event.plain_result("刷新完成")
+
+    async def _refresh_sub(self):
+        sources = self._load_sub_sources()
+        if not sources or len(sources) == 0:
+            logger.info("无订阅源，无需刷新")
+            return
+        new_articles: List[Dict] = await self.danbooru.download_new_popular(
+            self.target_count, self.max_page
+        )
+        if len(new_articles) > 0:
+            msg = MessageChain().message(
+                f"即将发送{len(new_articles)}个danbooru流行作品。\n"
+            )
+            for source in sources:
+                await self.context.send_message(source, msg)
+        for article in new_articles:
+            url = self.base_url + f'/posts/{article.get("id")}'
+            source = article.get("source", "无")
+            file_path = article.get("file_path", "")
+            msg = MessageChain().message(
+                f"【danbooru链接】：{url}\n【作品出处】：{source}\n"
+            )
+            img_msg = MessageChain().file_image(file_path)
+            for source in sources:
+                try:
+                    await self.context.send_message(source, msg)
+                    await self.context.send_message(source, img_msg)
+                except Exception as e:
+                    logger.error(f"发送消息到{source}时失败：{e}")
+
+    def _load_sub_sources(self):
+        if not Path.exists(self.sub_sources_file):
+            return []
+        with open(str(self.sub_sources_file), "r", encoding="utf-8") as f:
+            return json.load(f)
+
+    async def _save_sub_sources(self, sources):
+        with open(str(self.sub_sources_file), "w", encoding="utf-8") as f:
+            json.dump(sources, f, ensure_ascii=False, indent=4)
+
+    async def terminate(self):
+        if self.sub_check_task and not self.sub_check_task.done():
+            self.sub_check_task.cancel()
+            try:
+                await self.sub_check_task
+            except asyncio.CancelledError:
+                logger.info(
+                    "danbooru sub task was successfully cancelled during terminate."
+                )
+            except Exception as e:
+                logger.error(f"Error awaiting cancellation of danbooru sub task: {e}")
