@@ -10,6 +10,7 @@ from .danbooru import DanbooruClient
 from pathlib import Path
 import json
 
+
 class DanbooruSub(Star):
     def __init__(self, context: Context, config: dict):
         super().__init__(context)
@@ -30,7 +31,10 @@ class DanbooruSub(Star):
         self.blocked_tags = self.config.get("blocked_tags", [])
         self.proxy = self.config.get("proxy", "")
         self.danbooru = DanbooruClient(
-            base_url=self.base_url, blocked_tags=self.blocked_tags, proxy=self.proxy
+            base_url=self.base_url,
+            blocked_tags=self.blocked_tags,
+            proxy=self.proxy,
+            save_dir=str(self.temp_dir),
         )
         self.sub_check_task = asyncio.create_task(self.start())
 
@@ -74,7 +78,9 @@ class DanbooruSub(Star):
             source = article.get("source", "无")
             file_path = article.get("file_path", "")
             msg = MessageChain().message(
-                f"【danbooru链接】：{url}\n【作品出处】：{source}\n"
+                f"""【danbooru链接】：{url}
+【作品出处】：{source}
+{'' if article.get('is_img') else '【作品包含视频/动图，以下为预览图】'}"""
             )
             img_msg = MessageChain().file_image(file_path)
             for source in sources:

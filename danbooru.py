@@ -229,7 +229,7 @@ class DanbooruClient:
                 if file_path:
                     new_posts.append(
                         {
-                            "post_id": post.get("id"),
+                            "id": post.get("id"),
                             "source": post.get("source"),
                             "file_path": file_path,
                             "is_img": is_img,
