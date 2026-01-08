@@ -4,6 +4,7 @@ import aiofiles
 import os
 from typing import List, Optional, Dict, Tuple
 from astrbot.api import logger
+from datetime import datetime, timedelta, timezone
 
 
 class DanbooruClient:
@@ -219,11 +220,14 @@ class DanbooruClient:
     async def download_new_popular(
         self, target_count: int = 10, max_pages: int = 5
     ) -> List[Dict]:
+        yesterday_utc = (datetime.now(timezone.utc) - timedelta(days=1)).strftime(
+            "%Y-%m-%d"
+        )
         new_posts = []
         # 只统计本地未缓存且下载成功的作品
         new_posts_count = 0
         for _page in range(1, max_pages + 1):
-            popular_posts = await self.get_popular_posts(page=_page)
+            popular_posts = await self.get_popular_posts(date=yesterday_utc, page=_page)
             for post in popular_posts:
                 file_path, is_img = await self.download_post(post)
                 if file_path:
