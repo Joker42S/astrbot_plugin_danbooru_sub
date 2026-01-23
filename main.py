@@ -37,6 +37,7 @@ class DanbooruSub(Star):
             save_dir=str(self.temp_dir),
         )
         self.sub_check_task = asyncio.create_task(self.start())
+        self.send_url = self.config.get("send_url", False)
 
     async def start(self):
         while True:
@@ -74,12 +75,15 @@ class DanbooruSub(Star):
             for source in sources:
                 await self.context.send_message(source, msg)
         for article in new_articles:
-            url = self.base_url + f'/posts/{article.get("id")}'
-            source = article.get("source", "无")
+            source_info = ""
+            if self.send_url:
+                source_info = "【danbooru作品链接】：" +self.base_url + f'/posts/{article.get("id")}'
+            else:
+                source_info = f"【danbooru作品id】：{article.get('id')}"
+            # source = article.get("source", "无")
             file_path = article.get("file_path", "")
             msg = MessageChain().message(
-                f"""【danbooru链接】：{url}
-【作品出处】：{source}
+                f"""{source_info}
 {'' if article.get('is_img') else '【作品包含视频/动图，以下为预览图】'}"""
             )
             img_msg = MessageChain().file_image(file_path)

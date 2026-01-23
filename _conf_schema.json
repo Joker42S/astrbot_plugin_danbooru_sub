@@ -34,5 +34,11 @@
       "type": "string",
       "hint": "如需使用代理访问danbooru网站，请填写代理服务器地址，如无需使用代理，请留空",
       "default": ""
+  },
+  "send_url": {
+      "description": "是否发送链接",
+      "type": "bool",
+      "hint": "是否发送作品原始链接",
+      "default": false
   }
 }
