@@ -20,8 +20,12 @@
   "base_url": {
       "description": "网站地址",
       "type": "string",
-      "hint": "danbooru网站地址，",
-      "default": "https://danbooru.donmai.us"
+      "hint": "danbooru网站地址，推送时使用PDF格式发送"
+    },
+    "safe_base_url": {
+      "description": "safebooru网站地址",
+      "type": "string",
+      "hint": "safebooru网站地址，推送时直接发送图片"
   },
   "blocked_tags":{
     "description": "屏蔽tag",
