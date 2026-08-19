@@ -1,4 +1,10 @@
 {
+    "user_id": {
+      "description": "danbooru账号ID（必填）",
+      "type": "int",
+      "hint": "填写danbooru账号的ID用于合法使用官方API访问网站资源",
+      "default": 0
+  },
   "target_count": {
       "description": "更新作品数",
       "type": "int",

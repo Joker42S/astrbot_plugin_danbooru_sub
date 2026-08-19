@@ -15,8 +15,9 @@ git clone https://github.com/Joker42S/astrbot_plugin_danbooru_sub.git
  
 3. **配置参数**
    - 配置网站地址，默认为danbooru域名，也支持同架构的aibooru
+   - 配置danbooru账号的ID，用于合法访问danbooru的API获取资源
    - 如有必要，配置代理服务器
-   - 设置每次更新作品数等参数
+   - 设置每次更新作品数等参数（请参考danbooru最新的API使用规范设置合理数值）
 
 
 ## 📖 使用方法

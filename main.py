@@ -34,11 +34,13 @@ class DanbooruSub(Star):
         self.sub_sources_file: Path = self.base_dir / "sub_sources.json"
         self.blocked_tags = self.config.get("blocked_tags", [])
         self.proxy = self.config.get("proxy", "")
+        self.user_id = self.config.get("user_id", 0)
         self.danbooru = (
             DanbooruClient(
                 base_url=self.base_url,
                 blocked_tags=self.blocked_tags,
                 proxy=self.proxy,
+                user_id=self.user_id,
                 save_dir=str(self.temp_dir),
             )
             if self.base_url and self.base_url != ''
@@ -75,10 +77,16 @@ class DanbooruSub(Star):
 
     @filter.command("刷新danbooru")
     async def refresh_sub(self, event: AstrMessageEvent):
+        if self.user_id == 0:
+            yield event.plain_result("无有效的danbooru账号ID，请管理员前往配置中填写。")
+            return
         await self._refresh_sub()
         yield event.plain_result("刷新完成")
 
     async def _refresh_sub(self):
+        if self.user_id == 0:
+            logger.error("无有效的danbooru账号ID，请管理员前往配置中填写。")
+            return
         sources = self._load_sub_sources()
         if not sources or len(sources) == 0:
             logger.info("无订阅源，无需刷新")

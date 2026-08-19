@@ -14,9 +14,10 @@ class DanbooruClient:
         proxy: Optional[str] = None,
         save_dir: str = "./downloads",
         blocked_tags: Optional[List[str]] = None,
-        max_requests_per_second: int = 8,
+        max_concurrent_requests: int = 5,
         timeout: int = 20,
         max_retries: int = 3,
+        user_id: int = 0,
     ):
         self.base_url = base_url.rstrip("/")
         self.proxy = proxy
@@ -25,9 +26,10 @@ class DanbooruClient:
         self.timeout = timeout
         self.max_retries = max_retries
 
-        self._semaphore = asyncio.Semaphore(max_requests_per_second)
+        self._semaphore = asyncio.Semaphore(max_concurrent_requests)
         self._last_request = 0
-
+        self.user_id = user_id
+        self.USER_AGENT = f"bot name: astrbot_plugin_danbooru_sub/1.0 (user #{self.user_id})"
         os.makedirs(self.save_dir, exist_ok=True)
 
     # ---------------------------
@@ -91,6 +93,8 @@ class DanbooruClient:
         url: str,
         params: Optional[Dict] = None,
     ):
+        if self.user_id == 0:
+            raise ValueError("User id is not set.")
         for attempt in range(1, self.max_retries + 1):
             try:
                 await self._rate_limit()
@@ -98,6 +102,7 @@ class DanbooruClient:
                     url,
                     params=params,
                     proxy=self.proxy,
+                    headers={"User-Agent": self.USER_AGENT},
                     timeout=aiohttp.ClientTimeout(total=self.timeout),
                 ) as resp:
                     if resp.status == 200:
@@ -168,6 +173,8 @@ class DanbooruClient:
         file_path = os.path.join(self.save_dir, f"{post_id}.jpg")
         if os.path.exists(file_path):
             return None, is_img
+        if self.user_id == 0:
+            return None, is_img
 
         async with aiohttp.ClientSession() as session:
             for attempt in range(1, self.max_retries + 1):
@@ -176,6 +183,7 @@ class DanbooruClient:
                     async with session.get(
                         file_url,
                         proxy=self.proxy,
+                        headers={"User-Agent": self.USER_AGENT},
                         timeout=aiohttp.ClientTimeout(total=self.timeout),
                     ) as resp:
                         if resp.status != 200:
